@@ -34,6 +34,24 @@ map<string, int> distance_map(string node,
   return distance_map;
 }
 
+std::vector<std::pair<int, int>> pointsAtManhattanDistance(int x0, int y0,
+                                                           int D) {
+  std::vector<std::pair<int, int>> result;
+
+  for (int dx = -D; dx <= D; ++dx) {
+    int dy = D - std::abs(dx);
+
+    if (dy == 0) {
+      result.emplace_back(x0 + dx, y0);
+    } else {
+      result.emplace_back(x0 + dx, y0 + dy);
+      result.emplace_back(x0 + dx, y0 - dy);
+    }
+  }
+
+  return result;
+}
+
 vector<pair<int, int>> manhattan_to_coordinates(const pair<int, int>& origin,
                                                 int manhattan) {
   return {};
