@@ -15,7 +15,7 @@
 using namespace std;
 
 map<string, int> distance_map(string node,
-                              const map<string, set<string>> &graph) {
+                              const map<string, set<string>>& graph) {
   map<string, int> distance_map;
   distance_map[node] = 0;
   queue<string> to_visit;
@@ -24,7 +24,7 @@ map<string, int> distance_map(string node,
     string current = to_visit.front();
     to_visit.pop();
 
-    for (const auto &next : graph.at(current)) {
+    for (const auto& next : graph.at(current)) {
       if (distance_map.count(next) == 0) {
         distance_map[next] = distance_map[current] + 1;
         to_visit.push(next);
@@ -34,7 +34,12 @@ map<string, int> distance_map(string node,
   return distance_map;
 }
 
-void partTwo(const string &file_path) {
+vector<pair<int, int>> manhattan_to_coordinates(const pair<int, int>& origin,
+                                                int manhattan) {
+  return {};
+}
+
+void partTwo(const string& file_path) {
   auto start = chrono::high_resolution_clock::now();
   ifstream file(file_path);
   string input;
@@ -68,7 +73,7 @@ void partTwo(const string &file_path) {
 
   // find the corner of graph
   vector<string> corners;
-  for (const auto &edge : graph) {
+  for (const auto& edge : graph) {
     if (edge.second.size() == 2) {
       corners.push_back(edge.first);
     }
@@ -99,6 +104,8 @@ void partTwo(const string &file_path) {
     assigned_corners.push_back(pair{d1[val], val});
   }
   sort(assigned_corners.begin(), assigned_corners.end());
+  int N = assigned_corners[1].first;
+  cout << "Grid size: " << N << endl;
 
   // Reconstruct the grid
 
@@ -110,7 +117,7 @@ void partTwo(const string &file_path) {
        << " ms" << endl;
 }
 
-void partOne(const string &file_path) {
+void partOne(const string& file_path) {
   auto start = chrono::high_resolution_clock::now();
   ifstream file(file_path);
   string input;
@@ -144,7 +151,7 @@ void partOne(const string &file_path) {
 
   // find the corner of graph
   vector<string> corners;
-  for (const auto &edge : graph) {
+  for (const auto& edge : graph) {
     if (edge.second.size() == 2) {
       corners.push_back(edge.first);
     }
@@ -186,11 +193,11 @@ int main() {
   cout << "Input: ";
   partOne(my_path);
 
-  // cout << endl;
+  cout << endl;
 
-  // cout << "=========PART 2=========" << endl;
-  // cout << "Test: ";
-  // partTwo(test_path);
+  cout << "=========PART 2=========" << endl;
+  cout << "Test: ";
+  partTwo(test_path);
   // cout << "Input: ";
   // partTwo(my_path);
 
