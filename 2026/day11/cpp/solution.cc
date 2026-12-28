@@ -1,13 +1,11 @@
+#include <algorithm>
 #include <chrono>
-#include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <map>
-#include <set>
+#include <sstream>
 #include <stdexcept>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 using namespace std;
@@ -52,8 +50,8 @@ struct Solver {
       next.first = range.first + x;
       next.second = range.second + x;
     } else if (op == '-' && b == "acc") {
-      next.first = x - range.first;
-      next.second = x - range.second;
+      next.first = x - range.second;
+      next.second = x - range.first;
     } else {
       throw std::runtime_error(&"No valid operation: "[op]);
     }
@@ -94,8 +92,91 @@ struct Solver {
     return acc;
   }
 
+  pair<int64_t, bool> bound(const string &a, const string &b, char op,
+                            char comp, int64_t rhs) {
+    int64_t x = (a == "acc") ? stoll(b) : stoll(a);
+
+    bool increasing = (op == '+' || a == "acc");
+
+    int64_t limit;
+    bool lower_bound;
+
+    if (increasing) {
+      limit = (op == '+') ? rhs + x : rhs - x;
+      lower_bound = (comp == '>');
+    } else {
+      limit = x - rhs;
+      lower_bound = (comp == '<');
+    }
+
+    // Account for strict inequalities.
+    limit += lower_bound ? 1 : -1;
+
+    return {limit, lower_bound};
+  }
+
+  void reverse_instr(const Range &range, vector<Range> &next_range,
+                     int64_t threshold, char comp, string a, string b,
+                     char op) {
+    // Conditional False
+    int64_t lo;
+    int64_t hi;
+    if (comp == '<') {
+      lo = max(range.first, threshold);
+      hi = range.second;
+    } else {
+      lo = range.first;
+      hi = min(range.second, threshold);
+    }
+
+    if (lo <= hi)
+      next_range.push_back({lo, hi});
+
+    // Conditional True
+    auto [limit, lower] = bound(a, b, op, comp, threshold);
+    Range true_range;
+    if (!lower) {
+      true_range = {range.first, min(range.second, limit)};
+    } else {
+      true_range = {max(range.first, limit), range.second};
+    }
+
+    if (range.first <= range.second) {
+      next_range.push_back(resolve(true_range, a, b, op));
+    }
+  }
+
+  vector<Range> merge(vector<Range> &range) {
+    if (range.empty())
+      return {};
+    sort(range.begin(), range.end());
+
+    vector<Range> next;
+    next.push_back(range.front());
+    for (int i = 1; i < range.size(); i++) {
+      Range &a = next.back();
+      const Range &b = range.at(i);
+
+      if (a.second + 1 >= b.first) {
+        a.second = max(a.second, b.second);
+      } else {
+        next.push_back(b);
+      }
+    }
+    return next;
+  }
+
+  int64_t sum(const vector<Range> &ranges) {
+    uint64_t total = 0;
+    for (const auto &range : ranges) {
+      total += range.second - range.first + 1;
+    }
+
+    return total;
+  }
+
   int64_t solve_ranges(int64_t start) {
-    vector<Range> ranges = {{2026, 2026}};
+    vector<Range> ranges = {{start, start}};
     for (auto it = instructions.rbegin(); it != instructions.rend(); ++it) {
       vector<Range> next_range;
 
@@ -104,17 +185,28 @@ struct Solver {
         char op = tokens.at(3).at(0);
         string a = tokens.at(2);
         string b = tokens.at(4);
-        Range r;
         if (tokens.size() <= 5) {
-          r = resolve(range, a, b, op);
+          next_range.push_back(resolve(range, a, b, op));
         } else {
           char comp = tokens.at(7).at(0);
           int64_t rhs = stoll(tokens.at(8));
-          r = {};
+          reverse_instr(range, next_range, rhs, comp, a, b, op);
         }
       }
+
+      // for (auto val : next_range) {
+      //   cout << val.first << " " << val.second << endl;
+      // }
+      // cout << endl;
+
+      ranges = merge(next_range);
     }
-    return 0;
+    // for (auto val : ranges) {
+    //   cout << val.first << " " << val.second << endl;
+    // }
+    // cout << endl;
+
+    return sum(ranges);
   }
 };
 
